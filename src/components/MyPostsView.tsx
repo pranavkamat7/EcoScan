@@ -151,6 +151,10 @@ export const MyPostsView: React.FC<MyPostsViewProps> = ({
                     <Badge variant="restored" size="sm" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
                       Restored & Verified
                     </Badge>
+                  ) : spot.aiVerification?.status === 'fake' ? (
+                    <Badge variant="warning" size="sm" icon={<Clock className="w-3.5 h-3.5" />}>
+                      AI: No Clean Needed · Manual Check
+                    </Badge>
                   ) : (
                     <Badge variant="needs_clean" size="sm" icon={<Clock className="w-3.5 h-3.5" />}>
                       Needs Clean · Active Bounty

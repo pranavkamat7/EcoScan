@@ -41,6 +41,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
 
   const isCleaned = spot.status === 'cleaned' && spot.verification;
   const isNeedsCleaning = spot.status === 'needs_cleaning';
+  const isAiFlaggedFake = spot.aiVerification?.status === 'fake';
 
   const handleLikeClick = () => {
     onLikeToggle(spot.id);
@@ -124,9 +125,15 @@ export const SpotCard: React.FC<SpotCardProps> = ({
             />
             {/* Tags at bottom corners */}
             <div className="absolute bottom-3 left-3 z-10 pointer-events-none">
-              <Badge variant="coral" size="sm">
-                Needs clean
-              </Badge>
+              {isAiFlaggedFake ? (
+                <Badge variant="neutral" size="sm" className="bg-amber-100 text-amber-950 border-amber-300 font-bold shadow-sm">
+                  AI: No Clean Needed · Verify Nearby
+                </Badge>
+              ) : (
+                <Badge variant="coral" size="sm">
+                  Needs clean
+                </Badge>
+              )}
             </div>
             {spot.rewardPoints > 0 && (
               <div className="absolute bottom-3 right-3 z-10 pointer-events-none">
@@ -188,12 +195,17 @@ export const SpotCard: React.FC<SpotCardProps> = ({
             </p>
           )}
 
-          {/* AI Verification Note (shown when AI flagged as fake, or subtle check when verified) */}
+          {/* AI Verification Note (shown when AI flagged as fake / no clean needed) */}
           {spot.aiVerification && spot.aiVerification.status === 'fake' && (
-            <div className="mt-2 p-2.5 rounded-sm bg-coral-50 border border-coral-200 flex items-start gap-2 text-left">
+            <div className="mt-2 p-3 rounded-sm bg-coral-50 border border-coral-200 flex items-start gap-2.5 text-left">
               <Bot className="w-4 h-4 text-coral flex-shrink-0 mt-0.5" />
-              <div className="text-[11px] text-coral-900 leading-snug">
-                <strong className="font-bold">AI Flagged (Fake / Unclear):</strong> {spot.aiVerification.reason}
+              <div className="text-[11px] text-coral-950 leading-snug space-y-1">
+                <div>
+                  <strong className="font-bold">AI Flagged · No Cleanup Needed:</strong> {spot.aiVerification.reason}
+                </div>
+                <p className="text-coral-800 font-medium">
+                  If you are near this location, please check manually — if litter is actually present, you can still clean it and confirm with an After photo.
+                </p>
               </div>
             </div>
           )}
@@ -208,7 +220,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
           )}
 
           {/* EcoScaners Team 48h Backup Guarantee Banner for Open Bounties (Solid, High-Contrast) */}
-          {isNeedsCleaning && (
+          {isNeedsCleaning && !isAiFlaggedFake && (
             <div className="mt-3 p-3.5 rounded-lg bg-white border border-emerald-500 shadow-sm flex items-start gap-3 text-left">
               <div className="w-7 h-7 rounded-full bg-emerald text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
                 <ShieldCheck className="w-4 h-4" />
@@ -273,15 +285,15 @@ export const SpotCard: React.FC<SpotCardProps> = ({
             </button>
           </div>
 
-          {/* If Needs Clean: Action to submit clean proof (Emerald primary button) */}
+          {/* If Needs Clean: Action to submit clean proof or manually inspect if AI flagged */}
           {isNeedsCleaning && (
             <Button
-              variant="primary"
+              variant={isAiFlaggedFake ? 'secondary' : 'primary'}
               size="sm"
-              icon={<Sparkles className="w-3.5 h-3.5 text-lime" />}
+              icon={<Sparkles className={`w-3.5 h-3.5 ${isAiFlaggedFake ? 'text-emerald' : 'text-lime'}`} />}
               onClick={() => onCleanSpot(spot)}
             >
-              Clean & claim +{spot.rewardPoints} pts
+              {isAiFlaggedFake ? 'Inspect & clean manually' : `Clean & claim +${spot.rewardPoints} pts`}
             </Button>
           )}
         </div>

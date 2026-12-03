@@ -103,12 +103,40 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const searchTimeoutRef = useRef<any>(null);
 
+  const resetModalState = () => {
+    setStep(1);
+    setPhotoUrl('');
+    setIsCompressingPhoto(false);
+    setIsScanningAi(false);
+    setAiResult(null);
+    setTitle('');
+    setDescription('');
+    setSeverity('medium');
+    setTagsInput('Litter, PublicSpace');
+    setEstimatedKg(10);
+    setPlaceQuery('');
+    setSearchResults([]);
+    setIsSearchingPlace(false);
+    setShowDropdown(false);
+    setLocationError(null);
+    if (pickerMapInstanceRef.current) {
+      pickerMapInstanceRef.current.remove();
+      pickerMapInstanceRef.current = null;
+      pickerMarkerRef.current = null;
+    }
+  };
+
+  const handleClose = () => {
+    resetModalState();
+    onClose();
+  };
+
   useEffect(() => {
     if (isOpen) {
-      setStep(1);
-      setAiResult(null);
-      setIsScanningAi(false);
+      resetModalState();
       handleGetLiveLocation();
+    } else {
+      resetModalState();
     }
   }, [isOpen]);
 
@@ -312,7 +340,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       aiVerification: aiResult || undefined,
     });
 
-    onClose();
+    handleClose();
   };
 
   const stepProgress = step === 1 ? 33 : step === 2 ? 66 : 100;
@@ -393,7 +421,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title="Report a Littered Spot"
       description={`Step ${step} of 3: ${
         step === 1
