@@ -22,6 +22,7 @@ import {
   Globe2,
   PackageCheck,
   Check,
+  Bot,
 } from 'lucide-react';
 import { Button, Badge, Card } from './ui';
 import { NavTab } from './AppShell';
@@ -385,6 +386,57 @@ export const AboutView: React.FC<AboutViewProps> = ({
               <span className="text-emerald font-bold">+350 Points 🏆</span>
             </div>
           </Card>
+        </div>
+      </div>
+
+      {/* 3.5 AI GARBAGE DETECTIVE: Gemini Vision Verification */}
+      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-white via-emerald-50/30 to-sky-50/40 p-6 sm:p-8 text-left space-y-5 shadow-xs">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Bot className="w-5 h-5 text-emerald" />
+              <span className="text-xs font-bold text-emerald uppercase tracking-wider font-heading">
+                Built-In Smart AI Check
+              </span>
+            </div>
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-navy">
+              Meet the AI Garbage Detective 🤖
+            </h2>
+            <p className="text-xs sm:text-sm text-muted max-w-2xl">
+              Before any photo hits the community feed, our <strong>Google Gemini Vision AI</strong> inspects it in ~2 seconds to check whether real litter is actually there—no fooling the system with random selfies or empty beaches!
+            </p>
+          </div>
+          <Badge variant="points" size="md">
+            Powered by Gemini AI
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-emerald-50/90 border border-emerald-300 space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald text-white shadow-xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-lime" />
+                AI Verified · 94%
+              </span>
+              <span className="text-xs font-bold text-emerald-950">Real Waste Detected</span>
+            </div>
+            <p className="text-xs text-emerald-900 leading-relaxed">
+              When AI spots plastic bottles, wrappers, trash bags, or debris, your post earns a green <strong>AI Verified</strong> badge so volunteers know it&apos;s a genuine cleanup mission!
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-coral-50/80 border border-coral-300 space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral text-white shadow-xs">
+                <AlertTriangle className="w-3.5 h-3.5 text-white" />
+                AI Flagged · Likely Fake
+              </span>
+              <span className="text-xs font-bold text-coral-950">No Litter Found</span>
+            </div>
+            <p className="text-xs text-coral-900 leading-relaxed">
+              If someone uploads a clean beach, indoor room, or random meme, AI flags it as <strong>No Clean Needed</strong>. Someone nearby can still click <strong>Inspect &amp; clean manually</strong> to verify in person!
+            </p>
+          </div>
         </div>
       </div>
 
