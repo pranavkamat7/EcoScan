@@ -6,6 +6,8 @@ import {
   Send,
   Sparkles,
   ShieldCheck,
+  AlertTriangle,
+  Bot,
 } from 'lucide-react';
 import type { Spot, UserProfile } from '../types';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
@@ -81,6 +83,31 @@ export const SpotCard: React.FC<SpotCardProps> = ({
     >
       {/* 1. HERO PHOTO SECTION: Full-width at the top */}
       <div className="relative w-full">
+        {/* AI Verification Overlay Badge (Top-Left of Photo) */}
+        {spot.aiVerification && spot.aiVerification.status !== 'unverified' && (
+          <div
+            className="absolute top-3 left-3 z-20"
+            title={spot.aiVerification.reason}
+          >
+            {spot.aiVerification.status === 'verified' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald text-white shadow-md border border-white/30 backdrop-blur-xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-lime flex-shrink-0" />
+                <span>AI Verified</span>
+                {spot.aiVerification.confidence > 0 && (
+                  <span className="opacity-90 font-semibold">
+                    {spot.aiVerification.confidence}%
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral text-white shadow-md border border-white/30 backdrop-blur-xs">
+                <AlertTriangle className="w-3.5 h-3.5 text-white flex-shrink-0" />
+                <span>AI Flagged · Likely Fake</span>
+              </span>
+            )}
+          </div>
+        )}
+
         {isCleaned && spot.verification ? (
           <BeforeAfterSlider
             beforeImage={spot.beforePhotoUrl}
@@ -159,6 +186,16 @@ export const SpotCard: React.FC<SpotCardProps> = ({
             <p className="text-xs sm:text-sm text-muted leading-relaxed line-clamp-3">
               {spot.description}
             </p>
+          )}
+
+          {/* AI Verification Note (shown when AI flagged as fake, or subtle check when verified) */}
+          {spot.aiVerification && spot.aiVerification.status === 'fake' && (
+            <div className="mt-2 p-2.5 rounded-sm bg-coral-50 border border-coral-200 flex items-start gap-2 text-left">
+              <Bot className="w-4 h-4 text-coral flex-shrink-0 mt-0.5" />
+              <div className="text-[11px] text-coral-900 leading-snug">
+                <strong className="font-bold">AI Flagged (Fake / Unclear):</strong> {spot.aiVerification.reason}
+              </div>
+            </div>
           )}
 
           {/* Cleanup note if verified */}

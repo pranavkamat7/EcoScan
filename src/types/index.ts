@@ -33,6 +33,15 @@ export interface CleanVerification {
   pointsEarned: number;
 }
 
+export interface AiPhotoVerification {
+  status: 'verified' | 'fake' | 'unverified';
+  isRealGarbage: boolean;
+  confidence: number;
+  reason: string;
+  checkedAt: string;
+  model?: string;
+}
+
 export interface Spot {
   id: string;
   title: string;
@@ -49,6 +58,7 @@ export interface Spot {
   rewardPoints: number; // Base reward points offered for cleaning this
   estimatedWasteKg?: number;
   verification?: CleanVerification;
+  aiVerification?: AiPhotoVerification;
   likesCount: number;
   hasLiked?: boolean;
   comments: SpotComment[];

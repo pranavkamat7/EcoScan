@@ -13,9 +13,13 @@ import {
   ArrowLeft,
   Upload,
   ShieldCheck,
+  AlertTriangle,
+  Bot,
+  RefreshCw,
 } from 'lucide-react';
-import { GeoLocation, SeverityLevel, Spot, UserProfile } from '../types';
+import { GeoLocation, SeverityLevel, Spot, UserProfile, AiPhotoVerification } from '../types';
 import { compressImageFile } from '../utils/imageCompressor';
+import { verifyGarbagePhoto } from '../utils/aiVerification';
 import {
   requestDeviceLocation,
   reverseGeocode,
@@ -69,6 +73,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [photoUrl, setPhotoUrl] = useState('');
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
+  const [isScanningAi, setIsScanningAi] = useState(false);
+  const [aiResult, setAiResult] = useState<AiPhotoVerification | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<SeverityLevel>('medium');
@@ -100,6 +106,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setStep(1);
+      setAiResult(null);
+      setIsScanningAi(false);
       handleGetLiveLocation();
     }
   }, [isOpen]);
@@ -229,6 +237,18 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     }
   };
 
+  const runAiPhotoScan = async (url: string) => {
+    if (!url) return;
+    setIsScanningAi(true);
+    setAiResult(null);
+    try {
+      const result = await verifyGarbagePhoto(url);
+      setAiResult(result);
+    } finally {
+      setIsScanningAi(false);
+    }
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -238,12 +258,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         // so it reliably syncs to Firestore cloud without size errors
         const compressed = await compressImageFile(file, 1200, 0.75);
         setPhotoUrl(compressed);
+        void runAiPhotoScan(compressed);
       } catch (err) {
         console.warn('Compression fallback to standard read:', err);
         const reader = new FileReader();
         reader.onload = (event) => {
           if (event.target?.result) {
-            setPhotoUrl(event.target.result as string);
+            const dataUrl = event.target.result as string;
+            setPhotoUrl(dataUrl);
+            void runAiPhotoScan(dataUrl);
           }
         };
         reader.readAsDataURL(file);
@@ -286,6 +309,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       reporterName: currentUser.name,
       reporterAvatar: currentUser.avatar || '',
       tags: tags.length ? tags : ['Litter'],
+      aiVerification: aiResult || undefined,
     });
 
     onClose();
@@ -302,11 +326,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             variant="primary"
             size="md"
             className="w-full sm:w-auto"
-            disabled={!photoUrl || isCompressingPhoto}
+            disabled={!photoUrl || isCompressingPhoto || isScanningAi}
             iconRight={<ArrowRight className="w-4 h-4" />}
             onClick={() => setStep(2)}
           >
-            Next: Pin location
+            {isScanningAi ? 'AI checking photo...' : 'Next: Pin location'}
           </Button>
         </div>
       )}
@@ -406,7 +430,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => setPhotoUrl('')}
+                    onClick={() => {
+                      setPhotoUrl('');
+                      setAiResult(null);
+                      setIsScanningAi(false);
+                    }}
                     className="absolute top-2.5 right-2.5 px-2.5 py-1 bg-navy/80 hover:bg-navy text-white text-xs rounded-sm transition-colors shadow-sm"
                   >
                     Replace photo
@@ -447,6 +475,91 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   />
                 </label>
               )}
+
+              {/* AI Garbage Photo Verification Status Panel */}
+              {photoUrl && !isCompressingPhoto && (
+                <div className="mt-2.5">
+                  {isScanningAi ? (
+                    <div className="p-3 rounded-sm bg-navy-50 border border-line flex items-center gap-2.5 text-left">
+                      <Loader2 className="w-4 h-4 text-emerald animate-spin flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-navy flex items-center gap-1.5">
+                          <Bot className="w-3.5 h-3.5 text-emerald" />
+                          <span>Gemini AI is verifying photo...</span>
+                        </p>
+                        <p className="text-[11px] text-muted">
+                          Checking if real litter or garbage is visible
+                        </p>
+                      </div>
+                    </div>
+                  ) : aiResult?.status === 'verified' ? (
+                    <div className="p-3 rounded-sm bg-emerald-50 border border-emerald-300 flex items-start justify-between gap-2.5 text-left">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-6 h-6 rounded-full bg-emerald text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-emerald-950">
+                              AI Verified: Real Waste Detected
+                            </span>
+                            <span className="text-[10px] font-bold bg-emerald text-white px-1.5 py-0.5 rounded-full">
+                              {aiResult.confidence}% match
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-emerald-900 leading-snug">
+                            {aiResult.reason}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : aiResult?.status === 'fake' ? (
+                    <div className="p-3 rounded-sm bg-coral-50 border border-coral-300 flex items-start justify-between gap-2.5 text-left">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-6 h-6 rounded-full bg-coral text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-coral-950">
+                              AI Flagged: Likely Fake / No Garbage Found
+                            </span>
+                            <span className="text-[10px] font-bold bg-coral text-white px-1.5 py-0.5 rounded-full">
+                              {aiResult.confidence}%
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-coral-900 leading-snug">
+                            {aiResult.reason}
+                          </p>
+                          <p className="text-[10px] font-semibold text-coral-800 pt-0.5">
+                            You can still post this, but it will show a red <strong>AI Flagged · Fake</strong> badge on the feed.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => runAiPhotoScan(photoUrl)}
+                        title="Re-scan with AI"
+                        className="text-[11px] font-semibold text-coral-800 hover:text-coral-950 flex items-center gap-1 flex-shrink-0"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : aiResult?.status === 'unverified' ? (
+                    <div className="p-2.5 rounded-sm bg-navy-50 border border-line flex items-center justify-between gap-2 text-left">
+                      <span className="text-[11px] text-muted">{aiResult.reason}</span>
+                      <button
+                        type="button"
+                        onClick={() => runAiPhotoScan(photoUrl)}
+                        className="text-[11px] font-semibold text-emerald hover:underline flex items-center gap-1 flex-shrink-0"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Retry
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {/* Quick Photo URL or Presets */}
@@ -463,6 +576,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                       setPhotoUrl(preset.url);
                       setTitle(preset.title);
                       setSeverity(preset.severity);
+                      void runAiPhotoScan(preset.url);
                     }}
                     className="p-1.5 text-left rounded-sm border border-line bg-white hover:bg-navy-50 transition-colors text-xs space-y-1"
                   >

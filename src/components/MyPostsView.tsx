@@ -13,6 +13,7 @@ import {
   Calendar,
   ExternalLink,
   Award,
+  ShieldCheck,
 } from 'lucide-react';
 import type { Spot, UserProfile } from '../types';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
@@ -167,6 +168,16 @@ export const MyPostsView: React.FC<MyPostsViewProps> = ({
                   >
                     {spot.severity}
                   </Badge>
+                  {spot.aiVerification?.status === 'verified' && (
+                    <Badge variant="restored" size="sm" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
+                      AI Verified
+                    </Badge>
+                  )}
+                  {spot.aiVerification?.status === 'fake' && (
+                    <Badge variant="coral" size="sm" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+                      AI Flagged · Fake
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 text-xs text-muted">
