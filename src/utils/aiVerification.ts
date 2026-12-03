@@ -2,7 +2,11 @@ import type { AiPhotoVerification } from '../types';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-3-flash-preview',
+];
 
 interface ExtractedImageData {
   mimeType: string;
@@ -145,9 +149,9 @@ Respond ONLY with valid JSON matching:
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         lastError = new Error(`Gemini API ${model} returned ${res.status}: ${errText}`);
-        // If 404 (model not found), try next fallback model
-        if (res.status === 404) continue;
-        // On quota/auth errors, break out gracefully
+        // If model not found (404) or temporarily busy (503/429), try next fallback model
+        if (res.status === 404 || res.status === 503 || res.status === 429) continue;
+        // On auth/bad-request errors, break out gracefully
         break;
       }
 
